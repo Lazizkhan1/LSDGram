@@ -171,6 +171,49 @@ class _LoginState extends State<Login> {
               onPressed: () => viewModel.login(context),
             ),
           ),
+          SizedBox(height: 20.0),
+          Row(
+            children: [
+              Expanded(child: Divider(color: Colors.grey[300])),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10.0),
+                child: Text(
+                  "OR",
+                  style: TextStyle(
+                    color: Colors.grey,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12.0,
+                  ),
+                ),
+              ),
+              Expanded(child: Divider(color: Colors.grey[300])),
+            ],
+          ),
+          SizedBox(height: 20.0),
+          Container(
+            height: 45.0,
+            width: 220.0,
+            child: OutlinedButton.icon(
+              icon: Icon(Ionicons.logo_google, color: Colors.red, size: 18.0),
+              label: Text(
+                'Sign in with Google',
+                style: TextStyle(
+                  color: Colors.black87,
+                  fontSize: 12.0,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              style: OutlinedButton.styleFrom(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(40.0),
+                ),
+                side: BorderSide(color: Colors.grey[300]!),
+                backgroundColor: Colors.white,
+                elevation: 0,
+              ),
+              onPressed: () => viewModel.signInWithGoogle(context),
+            ),
+          ),
         ],
       ),
     );

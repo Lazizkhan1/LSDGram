@@ -58,6 +58,28 @@ class RegisterViewModel extends ChangeNotifier {
     }
   }
 
+  signInWithGoogle(BuildContext context) async {
+    loading = true;
+    notifyListeners();
+    try {
+      bool success = await auth.signInWithGoogle();
+      if (success) {
+        Navigator.of(context).pushReplacement(
+          CupertinoPageRoute(
+            builder: (_) => ProfilePicture(),
+          ),
+        );
+      }
+    } catch (e) {
+      loading = false;
+      notifyListeners();
+      print(e);
+      showInSnackBar('${auth.handleFirebaseAuthError(e.toString())}', context);
+    }
+    loading = false;
+    notifyListeners();
+  }
+
   setEmail(val) {
     email = val;
     notifyListeners();

@@ -26,3 +26,12 @@ CollectionReference statusRef = firestore.collection('status');
 Reference profilePic = storage.ref().child('profilePic');
 Reference posts = storage.ref().child('posts');
 Reference statuses = storage.ref().child('status');
+
+String getChatId(String user1, String user2) {
+  user1 = user1.substring(0, 5);
+  user2 = user2.substring(0, 5);
+  List<String> list = [user1, user2];
+  list.sort();
+  var chatId = "${list[0]}-${list[1]}";
+  return chatId;
+}

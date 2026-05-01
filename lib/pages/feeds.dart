@@ -38,7 +38,7 @@ class _FeedsState extends State<Feeds> with AutomaticKeepAliveClientMixin{
 
   @override
   Widget build(BuildContext context) {
-    print('>>>');
+    super.build(context);
     return Scaffold(
       key: scaffoldKey,
       appBar: AppBar(
@@ -72,56 +72,53 @@ class _FeedsState extends State<Feeds> with AutomaticKeepAliveClientMixin{
         color: Theme.of(context).colorScheme.secondary,
         onRefresh: () =>
             postRef.orderBy('timestamp', descending: true).limit(page).get(),
-        child: SingleChildScrollView(
-          // controller: scrollController,
-          physics: NeverScrollableScrollPhysics(),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.start,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              StoryWidget(),
-              Container(
-                height: MediaQuery.of(context).size.height,
-                child: FutureBuilder(
-                  future: postRef
-                      .orderBy('timestamp', descending: true)
-                      .limit(page)
-                      .get(),
-                  builder: (context, AsyncSnapshot<QuerySnapshot> snapshot) {
-                    if (snapshot.hasData) {
-                      var snap = snapshot.data;
-                      List docs = snap!.docs;
-                      return ListView.builder(
-                        controller: scrollController,
-                        itemCount: docs.length,
-                        shrinkWrap: true,
-                        itemBuilder: (context, index) {
-                          PostModel posts =
-                              PostModel.fromJson(docs[index].data());
-                          return Padding(
-                            padding: const EdgeInsets.all(10.0),
-                            child: UserPost(post: posts),
-                          );
-                        },
-                      );
-                    } else if (snapshot.connectionState ==
-                        ConnectionState.waiting) {
-                      return circularProgress(context);
-                    } else
-                      return Center(
-                        child: Text(
-                          'No Feeds',
-                          style: TextStyle(
-                            fontSize: 26.0,
-                            fontWeight: FontWeight.bold,
-                          ),
+        child: CustomScrollView(
+          controller: scrollController,
+          physics: AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverToBoxAdapter(child: StoryWidget()),
+            FutureBuilder(
+              future: postRef
+                  .orderBy('timestamp', descending: true)
+                  .limit(page)
+                  .get(),
+              builder: (context, AsyncSnapshot<QuerySnapshot> snapshot) {
+                if (snapshot.hasData) {
+                  var snap = snapshot.data;
+                  List docs = snap!.docs;
+                  return SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        PostModel posts =
+                            PostModel.fromJson(docs[index].data() as Map<String, dynamic>);
+                        return Padding(
+                          padding: const EdgeInsets.all(10.0),
+                          child: UserPost(post: posts),
+                        );
+                      },
+                      childCount: docs.length,
+                    ),
+                  );
+                } else if (snapshot.connectionState ==
+                    ConnectionState.waiting) {
+                  return SliverFillRemaining(
+                    child: circularProgress(context),
+                  );
+                } else
+                  return SliverFillRemaining(
+                    child: Center(
+                      child: Text(
+                        'No Feeds',
+                        style: TextStyle(
+                          fontSize: 26.0,
+                          fontWeight: FontWeight.bold,
                         ),
-                      );
-                  },
-                ),
-              ),
-            ],
-          ),
+                      ),
+                    ),
+                  );
+              },
+            ),
+          ],
         ),
       ),
     );

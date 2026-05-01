@@ -1,8 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:lsd_gram/utils/firebase.dart';
 
 class AuthService {
+  final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
+
   User getCurrentUser() {
     User user = firebaseAuth.currentUser!;
     return user;
@@ -56,11 +59,54 @@ class AuthService {
     }
   }
 
+  Future<bool> signInWithGoogle() async {
+    try {
+      final GoogleSignInAccount? googleUser =
+          await _googleSignIn.authenticate();
+      if (googleUser == null) return false;
+
+      final GoogleSignInAuthentication googleAuth =
+          await googleUser.authentication;
+
+      final clientAuth = await googleUser.authorizationClient
+          .authorizeScopes(['email', 'profile']);
+
+      final AuthCredential credential = GoogleAuthProvider.credential(
+        accessToken: clientAuth.accessToken,
+        idToken: googleAuth.idToken,
+      );
+
+      final UserCredential userCredential =
+          await firebaseAuth.signInWithCredential(credential);
+      final User? user = userCredential.user;
+
+      if (user != null) {
+        // Check if user already exists in Firestore
+        DocumentSnapshot doc = await usersRef.doc(user.uid).get();
+        if (!doc.exists) {
+          // If not, save their details
+          await saveUserToFirestore(
+            user.displayName ?? user.email!.split('@')[0],
+            user,
+            user.email!,
+            "Unknown", // Default country for Google login
+          );
+        }
+        return true;
+      }
+      return false;
+    } catch (e) {
+      print("Google Sign-In Error: $e");
+      rethrow;
+    }
+  }
+
   forgotPassword(String email) async {
     await firebaseAuth.sendPasswordResetEmail(email: email);
   }
 
   logOut() async {
+    await _googleSignIn.signOut();
     await firebaseAuth.signOut();
   }
 
@@ -83,6 +129,8 @@ class AuthService {
     } else if (e.contains('firebase_auth/requires-recent-login')) {
       return 'This operation is sensitive and requires recent authentication.'
           ' Log in again before retrying this request.';
+    } else if (e.contains('account-exists-with-different-credential')) {
+      return 'An account already exists with the same email address but different sign-in credentials. Sign in using a provider associated with this email address.';
     } else {
       return e;
     }

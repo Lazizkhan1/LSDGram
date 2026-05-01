@@ -40,10 +40,14 @@ class _StatusScreenState extends State<StatusScreen> {
         child: FutureBuilder<QuerySnapshot>(
           future: statusRef.doc(widget.statusId).collection('statuses').get(),
           builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return circularProgress(context);
+            }
+            if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+              return const Center(child: Text('No status found'));
+            }
             List status = snapshot.data!.docs;
-            return snapshot.connectionState == ConnectionState.waiting
-                ? circularProgress(context)
-                : StoryPageView(
+            return StoryPageView(
                     indicatorPadding:
                         EdgeInsets.symmetric(vertical: 50.0, horizontal: 20.0),
                     indicatorHeight: 15.0,
@@ -84,10 +88,10 @@ class _StatusScreenState extends State<StatusScreen> {
                             Positioned(
                               top: 65.0,
                               left: 10.0,
-                              child: FutureBuilder(
+                              child: FutureBuilder<DocumentSnapshot>(
                                 future: usersRef.doc(widget.userId).get(),
-                                builder: (context, snapshot) {
-                                  if (snapshot.hasData) {
+                                builder: (context, AsyncSnapshot<DocumentSnapshot> snapshot) {
+                                  if (snapshot.hasData && snapshot.data!.exists) {
                                     DocumentSnapshot documentSnapshot = snapshot
                                         .data as DocumentSnapshot<Object?>;
                                     UserModel user = UserModel.fromJson(

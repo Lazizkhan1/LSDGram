@@ -52,8 +52,11 @@ class ConversationViewModel extends ChangeNotifier {
         uiSettings: [
           AndroidUiSettings(
             toolbarTitle: 'Crop image',
-            toolbarColor: Theme.of(context!).appBarTheme.backgroundColor,
-            toolbarWidgetColor: Theme.of(context).iconTheme.color,
+            toolbarColor: context != null
+                ? Theme.of(context).appBarTheme.backgroundColor
+                : Colors.blue,
+            toolbarWidgetColor:
+                context != null ? Theme.of(context).iconTheme.color : Colors.white,
             initAspectRatio: CropAspectRatioPreset.original,
             lockAspectRatio: false,
           ),
@@ -63,7 +66,9 @@ class ConversationViewModel extends ChangeNotifier {
         ],
       );
 
-      Navigator.of(context).pop();
+      if (context != null) {
+        Navigator.of(context).pop();
+      }
 
       if (croppedFile != null) {
         uploadingImage = true;
@@ -76,7 +81,8 @@ class ConversationViewModel extends ChangeNotifier {
     }
   }
 
-  void showInSnackBar(String value, context) {
+  void showInSnackBar(String value, BuildContext? context) {
+    if (context == null) return;
     ScaffoldMessenger.of(context).removeCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

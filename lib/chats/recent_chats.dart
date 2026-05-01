@@ -12,7 +12,6 @@ class Chats extends StatelessWidget {
   Widget build(BuildContext context) {
     UserViewModel viewModel =
         Provider.of<UserViewModel>(context, listen: false);
-    viewModel.setUser();
     return Scaffold(
       appBar: AppBar(
         leading: GestureDetector(

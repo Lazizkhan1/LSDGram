@@ -44,25 +44,34 @@ class _ViewImageState extends State<ViewImage> {
             width: MediaQuery.of(context).size.width,
             child: Row(
               children: [
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.post!.username!,
-                      style: TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                    SizedBox(height: 3.0),
-                    Row(
+                StreamBuilder<DocumentSnapshot>(
+                  stream: usersRef.doc(widget.post!.ownerId).snapshots(),
+                  builder: (context, snapshot) {
+                    String username = widget.post!.username!;
+                    if (snapshot.hasData && snapshot.data!.exists) {
+                      username = (snapshot.data!.data() as Map<String, dynamic>)['username'] ?? username;
+                    }
+                    return Column(
+                      mainAxisAlignment: MainAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Ionicons.alarm_outline, size: 13.0),
-                        SizedBox(width: 3.0),
                         Text(
-                          timeago.format(widget.post!.timestamp!.toDate()),
+                          username,
+                          style: TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        SizedBox(height: 3.0),
+                        Row(
+                          children: [
+                            Icon(Ionicons.alarm_outline, size: 13.0),
+                            SizedBox(width: 3.0),
+                            Text(
+                              timeago.format(widget.post!.timestamp!.toDate()),
+                            ),
+                          ],
                         ),
                       ],
-                    ),
-                  ],
+                    );
+                  },
                 ),
                 Spacer(),
                 buildLikeButton(),

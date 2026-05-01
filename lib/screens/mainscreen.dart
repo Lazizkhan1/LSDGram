@@ -7,6 +7,7 @@ import 'package:lsd_gram/pages/notification.dart';
 import 'package:lsd_gram/pages/profile.dart';
 import 'package:lsd_gram/pages/search.dart';
 import 'package:lsd_gram/pages/feeds.dart';
+import 'package:lsd_gram/services/user_service.dart';
 import 'package:lsd_gram/utils/firebase.dart';
 
 class TabScreen extends StatefulWidget {
@@ -16,6 +17,12 @@ class TabScreen extends StatefulWidget {
 
 class _TabScreenState extends State<TabScreen> {
   int _page = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    UserService().saveDeviceToken();
+  }
 
   List pages = [
     {

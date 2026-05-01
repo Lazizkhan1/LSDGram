@@ -11,6 +11,7 @@ import 'package:lsd_gram/models/user.dart';
 import 'package:lsd_gram/screens/edit_profile.dart';
 import 'package:lsd_gram/screens/list_posts.dart';
 import 'package:lsd_gram/screens/settings.dart';
+import 'package:lsd_gram/chats/conversation.dart';
 import 'package:lsd_gram/utils/firebase.dart';
 import 'package:lsd_gram/widgets/post_tiles.dart';
 
@@ -101,7 +102,7 @@ class _ProfileState extends State<Profile> {
               background: StreamBuilder(
                 stream: usersRef.doc(widget.profileId).snapshots(),
                 builder: (context, AsyncSnapshot<DocumentSnapshot> snapshot) {
-                  if (snapshot.hasData) {
+                  if (snapshot.hasData && snapshot.data!.exists) {
                     UserModel user = UserModel.fromJson(
                       snapshot.data!.data() as Map<String, dynamic>,
                     );
@@ -353,18 +354,20 @@ class _ProfileState extends State<Profile> {
                             onPressed: () async {
                               DocumentSnapshot doc =
                                   await usersRef.doc(widget.profileId).get();
-                              var currentUser = UserModel.fromJson(
-                                doc.data() as Map<String, dynamic>,
-                              );
-                              Navigator.push(
-                                context,
-                                CupertinoPageRoute(
-                                  builder: (_) => ListPosts(
-                                    userId: widget.profileId,
-                                    username: currentUser.username,
+                              if (doc.exists) {
+                                var currentUser = UserModel.fromJson(
+                                  doc.data() as Map<String, dynamic>,
+                                );
+                                Navigator.push(
+                                  context,
+                                  CupertinoPageRoute(
+                                    builder: (_) => ListPosts(
+                                      userId: widget.profileId,
+                                      username: currentUser.username,
+                                    ),
                                   ),
-                                ),
-                              );
+                                );
+                              }
                             },
                             icon: Icon(Ionicons.grid_outline),
                           )
@@ -423,9 +426,21 @@ class _ProfileState extends State<Profile> {
           });
       //if you are already following the user then "unfollow"
     } else if (isFollowing) {
-      return buildButton(
-        text: "Unfollow",
-        function: handleUnfollow,
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          buildButton(
+            text: "Unfollow",
+            function: handleUnfollow,
+            width: 100.0,
+          ),
+          const SizedBox(width: 10.0),
+          buildButton(
+            text: "Message",
+            function: () => handleMessage(),
+            width: 100.0,
+          ),
+        ],
       );
       //if you are not following the user then "follow"
     } else if (!isFollowing) {
@@ -436,13 +451,51 @@ class _ProfileState extends State<Profile> {
     }
   }
 
-  buildButton({String? text, Function()? function}) {
+  handleMessage() {
+    Navigator.push(
+      context,
+      CupertinoPageRoute(
+        builder: (_) => StreamBuilder(
+          stream: chatIdRef
+              .where(
+                "users",
+                isEqualTo: getChatId(
+                  firebaseAuth.currentUser!.uid,
+                  widget.profileId,
+                ),
+              )
+              .snapshots(),
+          builder: (context, AsyncSnapshot<QuerySnapshot> snapshot) {
+            if (snapshot.hasData) {
+              var snap = snapshot.data;
+              List docs = snap!.docs;
+              return docs.isEmpty
+                  ? Conversation(
+                      userId: widget.profileId,
+                      chatId: 'newChat',
+                    )
+                  : Conversation(
+                      userId: widget.profileId,
+                      chatId: docs[0].get('chatId').toString(),
+                    );
+            }
+            return Conversation(
+              userId: widget.profileId,
+              chatId: 'newChat',
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  buildButton({String? text, Function()? function, double width = 200.0}) {
     return Center(
       child: GestureDetector(
         onTap: function!,
         child: Container(
           height: 40.0,
-          width: 200.0,
+          width: width,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(5.0),
             gradient: LinearGradient(
@@ -467,7 +520,9 @@ class _ProfileState extends State<Profile> {
 
   handleUnfollow() async {
     DocumentSnapshot doc = await usersRef.doc(currentUserId()).get();
-    users = UserModel.fromJson(doc.data() as Map<String, dynamic>);
+    if (doc.exists) {
+      users = UserModel.fromJson(doc.data() as Map<String, dynamic>);
+    }
     setState(() {
       isFollowing = false;
     });
@@ -508,7 +563,9 @@ class _ProfileState extends State<Profile> {
 
   handleFollow() async {
     DocumentSnapshot doc = await usersRef.doc(currentUserId()).get();
-    users = UserModel.fromJson(doc.data() as Map<String, dynamic>);
+    if (doc.exists) {
+      users = UserModel.fromJson(doc.data() as Map<String, dynamic>);
+    }
     setState(() {
       isFollowing = true;
     });
@@ -553,6 +610,7 @@ class _ProfileState extends State<Profile> {
           .snapshots(),
       physics: NeverScrollableScrollPhysics(),
       itemBuilder: (_, DocumentSnapshot snapshot) {
+        if (!snapshot.exists) return Container();
         PostModel posts =
             PostModel.fromJson(snapshot.data() as Map<String, dynamic>);
         return PostTile(

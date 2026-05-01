@@ -12,6 +12,7 @@ class CommentsStreamWrapper extends StatelessWidget {
   final ItemBuilder<DocumentSnapshot> itemBuilder;
   final Axis scrollDirection;
   final bool shrinkWrap;
+  final bool reverse;
   final ScrollPhysics physics;
   final EdgeInsets padding;
 
@@ -21,6 +22,7 @@ class CommentsStreamWrapper extends StatelessWidget {
     required this.itemBuilder,
     this.scrollDirection = Axis.vertical,
     this.shrinkWrap = false,
+    this.reverse = false,
     this.physics = const ClampingScrollPhysics(),
     this.padding = const EdgeInsets.only(bottom: 2.0, left: 2.0),
   }) : super(key: key);
@@ -52,7 +54,7 @@ class CommentsStreamWrapper extends StatelessWidget {
                       ),
                     );
                   },
-                  reverse: true,
+                  reverse: reverse,
                   padding: padding,
                   scrollDirection: scrollDirection,
                   itemCount: list.length,

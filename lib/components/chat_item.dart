@@ -30,10 +30,10 @@ class ChatItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder(
+    return StreamBuilder<DocumentSnapshot>(
       stream: usersRef.doc('$userId').snapshots(),
-      builder: (context, snapshot) {
-        if (snapshot.hasData) {
+      builder: (context, AsyncSnapshot<DocumentSnapshot> snapshot) {
+        if (snapshot.hasData && snapshot.data!.exists) {
           DocumentSnapshot documentSnapshot =
               snapshot.data as DocumentSnapshot<Object?>;
           UserModel user = UserModel.fromJson(
@@ -140,12 +140,12 @@ class ChatItem extends StatelessWidget {
   }
 
   buildCounter(BuildContext context) {
-    return StreamBuilder(
+    return StreamBuilder<DocumentSnapshot>(
       stream: messageBodyStream(),
-      builder: (BuildContext context, AsyncSnapshot<dynamic> snapshot) {
-        if (snapshot.hasData) {
-          DocumentSnapshot snap = snapshot.data;
-          final bool hasScore = snapshot.data!.data()!.containsKey('reads');
+      builder: (BuildContext context, AsyncSnapshot<DocumentSnapshot> snapshot) {
+        if (snapshot.hasData && snapshot.data!.exists) {
+          DocumentSnapshot snap = snapshot.data!;
+          final bool hasScore = (snap.data() as Map<String, dynamic>).containsKey('reads');
           Map usersReads = hasScore ? snap.get('reads') ?? {} : {};
           int readCount = usersReads[currentUserId] ?? 0;
           int counter = messageCount! - readCount;

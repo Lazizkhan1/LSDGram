@@ -69,6 +69,7 @@ class _SearchState extends State<Search> with AutomaticKeepAliveClientMixin {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -211,7 +212,7 @@ class _SearchState extends State<Search> with AutomaticKeepAliveClientMixin {
                             stream: chatIdRef
                                 .where(
                                   "users",
-                                  isEqualTo: getUser(
+                                  isEqualTo: getChatId(
                                     firebaseAuth.currentUser!.uid,
                                     doc.id,
                                   ),
@@ -285,19 +286,6 @@ class _SearchState extends State<Search> with AutomaticKeepAliveClientMixin {
         builder: (_) => Profile(profileId: profileId),
       ),
     );
-  }
-
-  //get concatenated list of users
-  //this will help us query the chat id reference in other
-  // to get the correct user id
-
-  String getUser(String user1, String user2) {
-    user1 = user1.substring(0, 5);
-    user2 = user2.substring(0, 5);
-    List<String> list = [user1, user2];
-    list.sort();
-    var chatId = "${list[0]}-${list[1]}";
-    return chatId;
   }
 
   @override

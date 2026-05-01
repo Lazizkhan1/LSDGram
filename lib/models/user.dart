@@ -10,6 +10,7 @@ class UserModel {
   Timestamp? signedUpAt;
   Timestamp? lastSeen;
   bool? isOnline;
+  String? fcmToken;
 
   UserModel(
       {this.username,
@@ -20,6 +21,7 @@ class UserModel {
       this.isOnline,
       this.lastSeen,
       this.bio,
+      this.fcmToken,
       this.country});
 
   UserModel.fromJson(Map<String, dynamic> json) {
@@ -32,6 +34,7 @@ class UserModel {
     lastSeen = json['lastSeen'];
     bio = json['bio'];
     id = json['id'];
+    fcmToken = json['fcmToken'];
   }
 
   Map<String, dynamic> toJson() {
@@ -45,6 +48,7 @@ class UserModel {
     data['isOnline'] = this.isOnline;
     data['lastSeen'] = this.lastSeen;
     data['id'] = this.id;
+    data['fcmToken'] = this.fcmToken;
     return data;
   }
 }

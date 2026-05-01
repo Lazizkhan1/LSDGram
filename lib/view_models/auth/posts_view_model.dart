@@ -92,8 +92,13 @@ class PostsViewModel extends ChangeNotifier {
       XFile? pickedFile = await picker.pickImage(
         source: camera ? ImageSource.camera : ImageSource.gallery,
       );
+      if (pickedFile == null) {
+        loading = false;
+        notifyListeners();
+        return;
+      }
       CroppedFile? croppedFile = await ImageCropper().cropImage(
-        sourcePath: pickedFile!.path,
+        sourcePath: pickedFile.path,
         uiSettings: [
           AndroidUiSettings(
             toolbarTitle: 'Crop Image',
@@ -107,7 +112,12 @@ class PostsViewModel extends ChangeNotifier {
           ),
         ],
       );
-      mediaUrl = File(croppedFile!.path);
+      if (croppedFile == null) {
+        loading = false;
+        notifyListeners();
+        return;
+      }
+      mediaUrl = File(croppedFile.path);
       loading = false;
       notifyListeners();
     } catch (e) {
@@ -188,7 +198,8 @@ class PostsViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void showInSnackBar(String value, context) {
+  void showInSnackBar(String value, BuildContext? context) {
+    if (context == null) return;
     ScaffoldMessenger.of(context).removeCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
   }

@@ -42,3 +42,5 @@ app.*.map.json
 
 # Google Services
 **/google-services.json
+/serena/.cachenode_modules/
+functions/node_modules/

@@ -10,10 +10,12 @@ import 'package:lsd_gram/utils/config.dart';
 import 'package:lsd_gram/utils/constants.dart';
 import 'package:lsd_gram/utils/providers.dart';
 import 'package:lsd_gram/view_models/theme/theme_view_model.dart';
+import 'package:lsd_gram/services/notification_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Config.initFirebase();
+  NotificationService.initialize();
   runApp(MyApp());
 }
 

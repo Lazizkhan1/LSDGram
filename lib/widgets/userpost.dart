@@ -102,7 +102,7 @@ class UserPost extends StatelessWidget {
                             Flexible(
                               child: Padding(
                                 padding: const EdgeInsets.only(left: 0.0),
-                                child: StreamBuilder(
+                                child: StreamBuilder<QuerySnapshot>(
                                   stream: likesRef
                                       .where('postId', isEqualTo: post!.postId)
                                       .snapshots(),
@@ -121,7 +121,7 @@ class UserPost extends StatelessWidget {
                               ),
                             ),
                             SizedBox(width: 5.0),
-                            StreamBuilder(
+                            StreamBuilder<QuerySnapshot>(
                               stream: commentRef
                                   .doc(post!.postId!)
                                   .collection("comments")
@@ -179,7 +179,7 @@ class UserPost extends StatelessWidget {
   }
 
   buildLikeButton() {
-    return StreamBuilder(
+    return StreamBuilder<QuerySnapshot>(
       stream: likesRef
           .where('postId', isEqualTo: post!.postId)
           .where('userId', isEqualTo: currentUserId())
@@ -263,7 +263,9 @@ class UserPost extends StatelessWidget {
 
     if (isNotMe) {
       DocumentSnapshot doc = await usersRef.doc(currentUserId()).get();
-      user = UserModel.fromJson(doc.data() as Map<String, dynamic>);
+      if (doc.exists) {
+        user = UserModel.fromJson(doc.data() as Map<String, dynamic>);
+      }
       services.addLikesToNotification(
         "like",
         user!.username!,
@@ -301,16 +303,14 @@ class UserPost extends StatelessWidget {
 
   buildUser(BuildContext context) {
     bool isMe = currentUserId() == post!.ownerId;
-    return StreamBuilder(
+    return StreamBuilder<DocumentSnapshot>(
       stream: usersRef.doc(post!.ownerId).snapshots(),
       builder: (context, AsyncSnapshot<DocumentSnapshot> snapshot) {
-        if (snapshot.hasData) {
+        if (snapshot.hasData && snapshot.data!.exists) {
           DocumentSnapshot snap = snapshot.data!;
           UserModel user =
               UserModel.fromJson(snap.data() as Map<String, dynamic>);
-          return Visibility(
-            visible: !isMe,
-            child: Align(
+          return Align(
               alignment: Alignment.topCenter,
               child: Container(
                 height: 50.0,
@@ -356,7 +356,7 @@ class UserPost extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${post?.username ?? ""}',
+                              '${user.username ?? ""}',
                               style: TextStyle(
                                 fontWeight: FontWeight.w900,
                                 color: Colors.black,
@@ -377,7 +377,6 @@ class UserPost extends StatelessWidget {
                   ),
                 ),
               ),
-            ),
           );
         } else {
           return Container();

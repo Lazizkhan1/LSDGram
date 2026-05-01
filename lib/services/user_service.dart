@@ -5,6 +5,8 @@ import 'package:lsd_gram/models/user.dart';
 import 'package:lsd_gram/services/services.dart';
 import 'package:lsd_gram/utils/firebase.dart';
 
+import 'package:firebase_messaging/firebase_messaging.dart';
+
 class UserService extends Service {
   //get the authenticated uis
   String currentUid() {
@@ -18,6 +20,17 @@ class UserService extends Service {
       usersRef
           .doc(user.uid)
           .update({'isOnline': isOnline, 'lastSeen': Timestamp.now()});
+    }
+  }
+
+// save FCM device token
+  saveDeviceToken() async {
+    var user = firebaseAuth.currentUser;
+    if (user != null) {
+      String? fcmToken = await FirebaseMessaging.instance.getToken();
+      if (fcmToken != null) {
+        await usersRef.doc(user.uid).update({'fcmToken': fcmToken});
+      }
     }
   }
 

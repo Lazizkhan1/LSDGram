@@ -54,9 +54,8 @@ class _ConversationState extends State<Conversation> {
   }
 
   setTyping(typing) {
-    UserViewModel viewModel = Provider.of<UserViewModel>(context);
-    viewModel.setUser();
-    var user = Provider.of<UserViewModel>(context, listen: true).user;
+    UserViewModel viewModel = Provider.of<UserViewModel>(context, listen: false);
+    var user = viewModel.user;
     Provider.of<ConversationViewModel>(context, listen: false)
         .setUserTyping(widget.chatId, user, typing);
   }
@@ -64,8 +63,7 @@ class _ConversationState extends State<Conversation> {
   @override
   Widget build(BuildContext context) {
     UserViewModel viewModel = Provider.of<UserViewModel>(context);
-    viewModel.setUser();
-    var user = Provider.of<UserViewModel>(context, listen: true).user;
+    var user = viewModel.user;
     return Consumer<ConversationViewModel>(
         builder: (BuildContext context, viewModel, Widget? child) {
       return Scaffold(
@@ -197,10 +195,10 @@ class _ConversationState extends State<Conversation> {
   }
 
   buildUserName() {
-    return StreamBuilder(
+    return StreamBuilder<DocumentSnapshot>(
       stream: usersRef.doc('${widget.userId}').snapshots(),
-      builder: (context, snapshot) {
-        if (snapshot.hasData) {
+      builder: (context, AsyncSnapshot<DocumentSnapshot> snapshot) {
+        if (snapshot.hasData && snapshot.data!.exists) {
           DocumentSnapshot documentSnapshot =
               snapshot.data as DocumentSnapshot<Object?>;
           UserModel user = UserModel.fromJson(
@@ -355,7 +353,7 @@ class _ConversationState extends State<Conversation> {
           //the users map will be concatenation of the two users
           //involved in the chat
           chatIdRef.add({
-            "users": getUser(firebaseAuth.currentUser!.uid, widget.userId),
+            "users": getChatId(firebaseAuth.currentUser!.uid, widget.userId),
             "chatId": id
           });
           viewModel.sendMessage(widget.chatId, message);
@@ -371,18 +369,6 @@ class _ConversationState extends State<Conversation> {
         );
       }
     }
-  }
-
-  //this will concatenate the two users involved in the chat
-  //and  return a unique id, because firebase doesn't perform
-  //some complex queries
-  String getUser(String user1, String user2) {
-    user1 = user1.substring(0, 5);
-    user2 = user2.substring(0, 5);
-    List<String> list = [user1, user2];
-    list.sort();
-    var chatId = "${list[0]}-${list[1]}";
-    return chatId;
   }
 
   Stream<QuerySnapshot> messageListStream(String documentId) {

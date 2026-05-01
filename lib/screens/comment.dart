@@ -59,9 +59,7 @@ class _CommentsState extends State<Comments> {
                     child: buildFullPost(),
                   ),
                   Divider(thickness: 1.5),
-                  Flexible(
-                    child: buildComments(),
-                  )
+                  buildComments(),
                 ],
               ),
             ),
@@ -83,6 +81,9 @@ class _CommentsState extends State<Comments> {
                         child: ListTile(
                           contentPadding: EdgeInsets.all(0),
                           title: TextField(
+                            onChanged: (val) {
+                              setState(() {});
+                            },
                             textCapitalization: TextCapitalization.sentences,
                             controller: commentsTEC,
                             style: TextStyle(
@@ -132,21 +133,26 @@ class _CommentsState extends State<Comments> {
                             maxLines: null,
                           ),
                           trailing: GestureDetector(
-                            onTap: () async {
-                              await services.uploadComment(
-                                currentUserId(),
-                                commentsTEC.text,
-                                widget.post!.postId!,
-                                widget.post!.ownerId!,
-                                widget.post!.mediaUrl!,
-                              );
-                              commentsTEC.clear();
-                            },
+                            onTap: commentsTEC.text.trim().isEmpty
+                                ? null
+                                : () async {
+                                    await services.uploadComment(
+                                      currentUserId(),
+                                      commentsTEC.text,
+                                      widget.post!.postId!,
+                                      widget.post!.ownerId!,
+                                      widget.post!.mediaUrl!,
+                                    );
+                                    commentsTEC.clear();
+                                    setState(() {});
+                                  },
                             child: Padding(
                               padding: const EdgeInsets.only(right: 10.0),
                               child: Icon(
                                 Icons.send,
-                                color: Theme.of(context).colorScheme.secondary,
+                                color: commentsTEC.text.trim().isEmpty
+                                    ? Colors.grey
+                                    : Theme.of(context).colorScheme.secondary,
                               ),
                             ),
                           ),
@@ -205,7 +211,7 @@ class _CommentsState extends State<Comments> {
                           if (snapshot.hasData) {
                             QuerySnapshot snap = snapshot.data!;
                             List<DocumentSnapshot> docs = snap.docs;
-                            return buildLikesCount(context, docs.length ?? 0);
+                            return buildLikesCount(context, docs.length);
                           } else {
                             return buildLikesCount(context, 0);
                           }
@@ -266,47 +272,78 @@ class _CommentsState extends State<Comments> {
         //     Divider()
         //   ],
         // );
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.start,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+        return StreamBuilder<DocumentSnapshot>(
+          stream: usersRef.doc(comments.userId).snapshots(),
+          builder: (context, snapshot) {
+            String username = comments.username ?? "";
+            String userDp = comments.userDp ?? "";
+            if (snapshot.hasData && snapshot.data!.exists) {
+              var userData = snapshot.data!.data() as Map<String, dynamic>;
+              username = userData['username'] ?? username;
+              userDp = userData['photoUrl'] ?? userDp;
+            }
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10.0),
+              child: Column(
                 mainAxisAlignment: MainAxisAlignment.start,
-                crossAxisAlignment: CrossAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  CircleAvatar(
-                    radius: 20.0,
-                    backgroundImage: CachedNetworkImageProvider(comments.userDp!),
-                  ),
-                  SizedBox(width: 10.0),
-                  Column(
+                  Row(
                     mainAxisAlignment: MainAxisAlignment.start,
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Text(
-                        comments.username!,
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14.0,
-                        ),
-                      ),
-                      Text(
-                        timeago.format(comments.timestamp!.toDate()),
-                        style: TextStyle(fontSize: 10.0),
-                      ),
+                      userDp.isEmpty
+                          ? CircleAvatar(
+                              radius: 20.0,
+                              backgroundColor:
+                                  Theme.of(context).colorScheme.secondary,
+                              child: Center(
+                                child: Text(
+                                  '${(username.isNotEmpty ? username : "A")[0].toUpperCase()}',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 15.0,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                            )
+                          : CircleAvatar(
+                              radius: 20.0,
+                              backgroundImage:
+                                  CachedNetworkImageProvider(userDp),
+                            ),
+                      SizedBox(width: 10.0),
+                      Column(
+                        mainAxisAlignment: MainAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            username,
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14.0,
+                            ),
+                          ),
+                          Text(
+                            comments.timestamp != null
+                                ? timeago.format(comments.timestamp!.toDate())
+                                : "",
+                            style: TextStyle(fontSize: 10.0),
+                          ),
+                        ],
+                      )
                     ],
-                  )
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 50.0),
+                    child: Text((comments.comment ?? "").trim()),
+                  ),
+                  SizedBox(height: 10.0),
                 ],
               ),
-              Padding(
-                padding: const EdgeInsets.only(left: 50.0),
-                child: Text( comments.comment!.trim()),
-              ),
-              SizedBox(height: 10.0),
-            ],
-          ),
+            );
+          },
         );
       },
     );

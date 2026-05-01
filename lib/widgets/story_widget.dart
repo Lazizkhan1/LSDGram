@@ -75,10 +75,10 @@ class StoryWidget extends StatelessWidget {
     String messageId,
     int index,
   ) {
-    return StreamBuilder(
+    return StreamBuilder<DocumentSnapshot>(
       stream: usersRef.doc('$userId').snapshots(),
-      builder: (context, snapshot) {
-        if (snapshot.hasData) {
+      builder: (context, AsyncSnapshot<DocumentSnapshot> snapshot) {
+        if (snapshot.hasData && snapshot.data!.exists) {
           DocumentSnapshot documentSnapshot =
               snapshot.data as DocumentSnapshot<Object?>;
           UserModel user = UserModel.fromJson(
